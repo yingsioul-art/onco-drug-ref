@@ -14,9 +14,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-html{font-size:18px}
-@media(max-width:600px){html{font-size:17px}}
-@media(min-width:1024px){html{font-size:18.5px}}
+html{font-size:var(--fs,18px)}
 body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
   background:var(--bg);color:var(--ink);line-height:1.65;-webkit-text-size-adjust:100%}
 a{color:var(--brand-d)}
@@ -97,6 +95,31 @@ header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0e749
 ul.prep-list{margin:0;padding:10px 14px 10px 30px;list-style:disc}
 ul.prep-list li{margin:6px 0;font-size:1.02rem;line-height:1.7;padding-left:2px}
 ul.prep-list li::marker{color:var(--brand)}
+.ae-grp{margin:8px 0}
+.ae-tag{display:inline-block;font-size:.82rem;font-weight:800;padding:2px 11px;border-radius:6px}
+.ae-common{background:var(--info-bg);color:var(--info)}
+.ae-severe{background:var(--warn-bg);color:var(--warn)}
+ul.ae-list{margin:5px 0 0;padding-left:28px;list-style:disc}
+ul.ae-list li{margin:4px 0;font-size:1rem;line-height:1.6}
+ul.ae-list li::marker{color:var(--muted)}
+.ae-grp.severe ul.ae-list li::marker{color:var(--warn)}
+/* 字級調整 */
+.fontrow{margin-top:6px;padding-top:11px;border-top:1px dashed var(--line2)}
+.fsbtn{min-width:48px;text-align:center}
+.fsbtn[data-fs="16"]{font-size:.86rem}.fsbtn[data-fs="20"]{font-size:1.04rem}.fsbtn[data-fs="22"]{font-size:1.14rem}
+/* 手機觸控與安全區 */
+@media(max-width:600px){
+  .wrap{padding:12px}
+  .chip{padding:7px 13px}
+  .btn{padding:11px 10px}
+  .seg{width:100%;margin-left:0;margin-top:8px}
+  .seg button{flex:1}
+}
+@supports(padding:max(0px)){
+  header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .foot{padding-bottom:max(30px,env(safe-area-inset-bottom))}
+  .sheet{padding-bottom:env(safe-area-inset-bottom)}
+}
 .box.urgent{background:var(--warn-bg);border-color:#fecaca;color:#7f1d1d;font-weight:600}
 .box.urgent::before{content:"⚠ 出現下列情形請立即就醫：";display:block;font-weight:800;color:var(--warn);margin-bottom:4px;font-size:.84rem}
 .kv{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
@@ -133,6 +156,12 @@ ul.prep-list li::marker{color:var(--brand)}
       <div class="frow" id="f-cancer"><span class="flabel">癌別</span></div>
       <div class="frow" id="f-mech"><span class="flabel">機轉</span></div>
       <div class="frow" id="f-route"><span class="flabel">途徑</span></div>
+      <div class="frow fontrow"><span class="flabel">字級</span>
+        <button class="chip fsbtn" data-fs="16">小</button>
+        <button class="chip fsbtn" data-fs="18">標準</button>
+        <button class="chip fsbtn" data-fs="20">大</button>
+        <button class="chip fsbtn" data-fs="22">特大</button>
+      </div>
     </div>
   </div>
 
@@ -165,6 +194,17 @@ function prepHTML(s){
   const parts=full.split(/[；。]/).map(x=>x.trim()).filter(Boolean);
   if(parts.length<=1) return '<div class="box prep">'+esc(full)+'</div>';
   return '<ul class="box prep prep-list">'+parts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
+}
+function splitSym(s){return (s||'').replace(/^[：:，、；。\s]+/,'').replace(/[。\s]+$/,'').split(/[、，；]/).map(x=>x.trim()).filter(Boolean);}
+function aeHTML(s){
+  s=(s||'').trim();
+  if(!s) return '<div class="box">—</div>';
+  const ic=s.indexOf('常見'), is=s.indexOf('嚴重');
+  if(ic>-1 && is>ic){  // 分為常見/嚴重 → 列點
+    const grp=(label,cls,arr)=>`<div class="ae-grp ${cls}"><span class="ae-tag ${cls==='severe'?'ae-severe':'ae-common'}">${label}</span><ul class="ae-list">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    return grp('常見','common',splitSym(s.slice(ic+2, is)))+grp('嚴重','severe',splitSym(s.slice(is+2)));
+  }
+  return `<div class="box">${esc(s)}</div>`;
 }
 
 const CRIT = ['勿沖洗管線','勿快速灌注(bolus)','避光','連續輸注'];
@@ -272,7 +312,7 @@ function openModal(r){
       ${isADC?'<div class="adc-note">ADC 類藥品配製由藥局／專責人員調配，本頁僅提供副作用衛教資訊。</div>':''}
       ${(!isADC&&r.warnings.length)?`<div class="sec"><h4>安全提示</h4><div class="badges">${warnBadges(r)}</div></div>`:''}
       ${isADC?'':`<div class="sec"><h4>藥品準備方式</h4>${prepHTML(r.prep)}</div>`}
-      <div class="sec"><h4>常見副作用（衛教）</h4><div class="box">${esc(r.aeCommon)||'—'}</div></div>
+      <div class="sec"><h4>副作用（衛教）</h4>${aeHTML(r.aeCommon)}</div>
       ${r.aeUrgent?`<div class="sec"><div class="box urgent">${esc(r.aeUrgent.replace(/^(如有|若有|如|若)/,'').replace(/(請)?立即就醫。?$/,''))}</div></div>`:''}
       ${r.pdf?`<div class="sec"><a class="btn primary" style="display:block" href="${esc(r.pdf)}" target="_blank" rel="noopener">開啟院內仿單 PDF</a></div>`:''}
     </div>`;
@@ -297,6 +337,17 @@ $('#seg').addEventListener('click',e=>{
   state.cancer='';state.mech='';state.route='';
   buildFilters();render();
 });
+
+// 字級調整（記住使用者選擇）
+const FS_KEY='oncoFs';
+function applyFs(px){
+  document.documentElement.style.setProperty('--fs', px+'px');
+  document.querySelectorAll('.fsbtn').forEach(b=>b.classList.toggle('on', +b.dataset.fs===px));
+  try{localStorage.setItem(FS_KEY, px);}catch(e){}
+}
+document.querySelectorAll('.fsbtn').forEach(b=>b.addEventListener('click',()=>applyFs(+b.dataset.fs)));
+let savedFs=18; try{savedFs=+(localStorage.getItem(FS_KEY)||18);}catch(e){}
+applyFs([16,18,20,22].includes(savedFs)?savedFs:18);
 
 buildFilters();render();
 </script>
