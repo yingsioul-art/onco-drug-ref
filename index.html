@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>抗腫瘤藥品查詢（內科門診）</title>
+<style>
+:root{
+  --bg:#f1f5f9; --surface:#ffffff; --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --muted:#64748b; --brand:#0e7490; --brand-d:#155e75; --brand-soft:#ecfeff;
+  --liver:#b45309; --liver-bg:#fef3c7; --lung:#0369a1; --lung-bg:#e0f2fe; --heme:#be123c; --heme-bg:#ffe4e6;
+  --warn:#b91c1c; --warn-bg:#fee2e2; --ok:#15803d; --ok-bg:#dcfce7; --info:#1d4ed8; --info-bg:#dbeafe;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{font-size:18px}
+@media(max-width:600px){html{font-size:17px}}
+@media(min-width:1024px){html{font-size:18.5px}}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.65;-webkit-text-size-adjust:100%}
+a{color:var(--brand-d)}
+header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0e7490,#0c5d72);color:#fff;
+  padding:14px 16px 12px;box-shadow:0 2px 10px rgba(8,47,73,.25)}
+.h-row{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.h-title{font-size:1.15rem;font-weight:800;letter-spacing:.5px;margin:0}
+.h-sub{font-size:.78rem;opacity:.85;margin:2px 0 0}
+.seg{margin-left:auto;display:inline-flex;background:rgba(255,255,255,.16);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:#e0f2fe;font:inherit;font-size:.82rem;font-weight:600;
+  padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--brand-d)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.controls{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.search{position:relative;display:flex;align-items:center}
+.search svg{position:absolute;left:12px;width:18px;height:18px;fill:var(--muted)}
+.search input{width:100%;padding:11px 12px 11px 38px;font:inherit;font-size:1rem;border:1.5px solid var(--line2);
+  border-radius:10px;background:#fff;outline:none}
+.search input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.filters{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flabel{font-size:.74rem;font-weight:700;color:var(--muted);min-width:42px}
+.chip{border:1.5px solid var(--line2);background:#fff;color:#334155;font:inherit;font-size:.82rem;
+  padding:5px 12px;border-radius:999px;cursor:pointer;transition:.12s}
+.chip:hover{border-color:var(--brand)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.meta{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px;flex-wrap:wrap;gap:8px}
+.count{font-size:.85rem;color:var(--muted)}
+.count b{color:var(--ink)}
+.reset{border:0;background:none;color:var(--brand-d);font:inherit;font-size:.82rem;cursor:pointer;text-decoration:underline}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:13px}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--cc,#cbd5e1);border-radius:14px;
+  padding:13px 14px;box-shadow:var(--shadow);cursor:pointer;display:flex;flex-direction:column;gap:9px;transition:.12s}
+.card:hover{box-shadow:0 4px 18px rgba(15,23,42,.12);transform:translateY(-1px)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.gname{font-size:1.12rem;font-weight:800;line-height:1.3}
+.bname{font-size:.88rem;color:var(--muted);font-weight:500}
+.pill{font-size:.8rem;font-weight:700;padding:4px 11px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+.cancer-肝癌{background:var(--liver-bg);color:var(--liver)}
+.cancer-肺癌{background:var(--lung-bg);color:var(--lung)}
+.cancer-血液腫瘤{background:var(--heme-bg);color:var(--heme)}
+.mech{font-size:.9rem;color:#475569}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.b{font-size:.82rem;font-weight:600;padding:4px 10px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;
+  border:1px solid transparent}
+.b-route{background:#f1f5f9;color:#334155;border-color:#e2e8f0}
+.b-ns{background:var(--info-bg);color:var(--info)}
+.b-nsd5w{background:var(--ok-bg);color:var(--ok)}
+.b-forbid{background:var(--warn-bg);color:var(--warn);border-color:#fecaca}
+.b-set{background:#f8fafc;color:#475569;border-color:#cbd5e1}
+.b-tpn{background:#ffedd5;color:#c2410c;border-color:#fdba74}
+.b-warn{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+.b-warn.crit{background:var(--warn-bg);color:var(--warn);border-color:#fecaca}
+.card-foot{margin-top:auto;display:flex;gap:8px;padding-top:4px}
+.btn{flex:1;text-align:center;font:inherit;font-size:.92rem;font-weight:600;padding:9px 10px;border-radius:9px;
+  border:1.5px solid var(--brand);background:#fff;color:var(--brand-d);cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--brand);color:#fff}
+.btn:hover{filter:brightness(.97)}
+.empty{text-align:center;color:var(--muted);padding:48px 12px}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(15,23,42,.5);padding:0}
+.modal.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+  box-shadow:0 -8px 40px rgba(0,0,0,.3);animation:up .22s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.m-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:16px 18px 12px;z-index:2}
+.m-close{position:absolute;right:12px;top:12px;border:0;background:#f1f5f9;width:32px;height:32px;border-radius:50%;
+  font-size:1.1rem;cursor:pointer;color:#475569}
+.m-body{padding:6px 18px 26px}
+.sec{margin-top:16px}
+.sec h4{margin:0 0 6px;font-size:.82rem;font-weight:800;color:var(--brand-d);display:flex;align-items:center;gap:6px}
+.sec h4::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px;display:inline-block}
+.box{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:1.02rem;line-height:1.7}
+.adc-note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:10px 13px;font-size:.95rem;margin-top:14px}
+.box.prep{background:var(--brand-soft);border-color:#a5f3fc}
+ul.prep-list{margin:0;padding:10px 14px 10px 30px;list-style:disc}
+ul.prep-list li{margin:6px 0;font-size:1.02rem;line-height:1.7;padding-left:2px}
+ul.prep-list li::marker{color:var(--brand)}
+.box.urgent{background:var(--warn-bg);border-color:#fecaca;color:#7f1d1d;font-weight:600}
+.box.urgent::before{content:"⚠ 出現下列情形請立即就醫：";display:block;font-weight:800;color:var(--warn);margin-bottom:4px;font-size:.84rem}
+.kv{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+@media(min-width:560px){.modal{align-items:center}.sheet{border-radius:18px}}
+@media print{
+  header,.controls,.card-foot,.seg,.modal{display:none!important}
+  .meta{display:none}.card{break-inside:avoid;box-shadow:none;cursor:default}
+  body{background:#fff}
+}
+.foot{max-width:1180px;margin:18px auto 30px;padding:0 16px;font-size:.74rem;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <div class="h-row">
+    <div>
+      <h1 class="h-title">抗腫瘤藥品查詢系統</h1>
+      <p class="h-sub">內科門診給藥前快速核對 · 依癌別／機轉分類 · 配製方式與安全提示</p>
+    </div>
+    <div class="seg" id="seg">
+      <button data-ds="full" class="on">完整版 (含 ADC)</button>
+      <button data-ds="sub">不含 ADC 毒性藥</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <div class="search">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z"/></svg>
+      <input id="q" type="search" placeholder="搜尋藥名（通用名／商品名）、機轉…例：Opdivo、nivolumab、PD-1">
+    </div>
+    <div class="filters">
+      <div class="frow" id="f-cancer"><span class="flabel">癌別</span></div>
+      <div class="frow" id="f-mech"><span class="flabel">機轉</span></div>
+      <div class="frow" id="f-route"><span class="flabel">途徑</span></div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div class="count" id="count"></div>
+    <button class="reset" id="reset">清除全部篩選</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="foot">
+  資料來源：抗腫瘤藥品分類對照表_內科_完整臨床指引版.xlsx · 副作用依 NTUH 處方集 · 仿單連結為臺大醫院院內仿單。<br>
+  本工具僅供護理人員給藥前快速查詢參考，實際配製與給藥請以最新院內仿單與醫囑為準。建置日期：2026-06-16
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const DATA = {"full": [{"cancer": "肝癌", "generic": "Atezolizumab", "brand": "Tecentriq", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/TEC1CEP8.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 250 mL 輸液袋（僅可用NS，勿用葡萄糖液）；輕輕翻轉混勻，請勿搖晃。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "常見:疲倦、食慾減退、噁心、尿路感染、便秘、免疫相關反應", "aeUrgent": "如有嚴重腹痛、血便或嚴重腹瀉、神經症狀、呼吸不順、發燒、黃疸或茶色尿請立即就醫。"}, {"cancer": "肝癌", "generic": "Bevacizumab", "brand": "Avastin", "mech": "標靶藥品 (抗血管新生單株抗體)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/AVA1CEB1.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS)（★不可與葡萄糖/D5W 混合）；輕輕翻轉混勻，請勿搖晃。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "常見：腹痛、身體無力、頭痛；嚴重：心血管不良反應、皮膚不良反應、腸胃不適、血液方面不良反應、低血鈉症、咳血、肺出血。", "aeUrgent": ""}, {"cancer": "肝癌", "generic": "Durvalumab", "brand": "Imfinzi", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/IMF1CES3.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 1–15 mg/mL）；輕輕翻轉混勻，請勿搖晃。輸注需接 0.2–0.22 微米過濾器，每藥單獨管路。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃", "需 0.2µm 過濾器"], "aeCommon": "疲倦、肌肉關節疼痛、便秘、咳嗽", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肝癌", "generic": "Ipilimumab", "brand": "Yervoy", "mech": "免疫檢查點抑制劑 (anti-CTLA-4)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/YER1CH03.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W)（最終濃度 1–2 mg/mL）；輕輕上下翻轉混勻，請勿搖晃。與 nivolumab 併用時先輸注 nivolumab，輸注後以 NS/D5W 沖管。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "常見：疲倦、腹瀉、皮膚癢疹", "aeUrgent": "如有嚴重腹痛腹瀉、血便黑便、黃疸、茶色尿、皮膚脫屑或水泡、呼吸症狀加重、四肢無力或麻痺請立即就醫。"}, {"cancer": "肝癌", "generic": "Nivolumab", "brand": "Opdivo", "mech": "免疫檢查點抑制劑 (anti-PD-1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/OPD1CH47.pdf", "prep": "抽取所需藥量注入輸液袋，依醫囑以 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 稀釋至最終濃度 1–10 mg/mL；輕輕翻轉混勻，請勿振搖。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "皮疹、疲倦、肌肉關節疼痛、食慾減退、噁心", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肝癌", "generic": "Ramucirumab", "brand": "Cyramza", "mech": "標靶藥品 (抗血管新生單株抗體)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/CYR1CEL5.pdf", "prep": "抽取所需藥量，依醫囑以 0.9% 食鹽水(NS) 稀釋至總體積 250 mL（★不可用含葡萄糖溶液）；輕輕倒置混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "過敏及輸注反應，高血壓、腹瀉、出血、傷口癒合不佳、蛋白尿、疲倦", "aeUrgent": "如有胸悶胸痛、呼吸不順、暈眩、頭痛、視力模糊、抽蓄、嚴重腹痛、出血不止應立即就醫"}, {"cancer": "肝癌", "generic": "Tremelimumab", "brand": "Imjudo", "mech": "免疫檢查點抑制劑 (anti-CTLA-4)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/IMJ1CH69.pdf", "prep": "先勿搖晃藥瓶；抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 ≤10 mg/mL）；輕輕上下翻轉混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "皮疹、腹瀉、疲勞、皮膚搔癢、肌肉骨骼疼痛、腹痛。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Datopotamab Deruxtecan", "brand": "Datroway", "mech": "【ADC】 (anti-TROP2 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/DAT1CH71.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "常見：落髮、皮膚疹、噁心嘔吐、食慾不振、口腔粘膜炎、肌肉疼痛、視力或眼部不良反應、疲倦、肝指數異常、電解質異常", "aeUrgent": "如有新增或加重呼吸道症狀如喘、乾咳，或發燒等感染症狀請立即就醫。"}, {"cancer": "肺癌", "generic": "Trastuzumab Deruxtecan", "brand": "Enhertu", "mech": "【ADC】 (anti-HER2 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/HER1CEV1.pdf", "prep": "先以 20 mL 附帶溶劑 回溶；抽取所需藥量，依醫囑以 0.9%食鹽水(NS) 稀釋後靜脈輸注。（來源:化療調配安定性表）", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "落髮、噁心、腹瀉、貧血、虛弱。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Amivantamab", "brand": "Rybrevant", "mech": "雙特異性抗體 (EGFR/MET)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/RYB1CH11.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋；第1週首劑採分劑於第1、2天(D1、D2)輸注。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["首劑分次"], "aeCommon": "輸注相關反應、皮疹、甲溝炎、肌肉骨骼疼痛、呼吸困難、噁心、嘔吐、疲倦、水腫、口腔炎、咳嗽及便秘。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Aumolertinib", "brand": "Pulmivex", "mech": "標靶藥品 (EGFR TKI)", "mechGroup": "標靶藥品", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/AUM4CG27.pdf", "prep": "口服劑型，無需調配", "ivset": "不適用（口服劑型）", "route": "口服", "solvent": null, "warnings": [], "aeCommon": "皮疹、搔癢、口腔炎、腹瀉、心律異常、貧血、肌肉骨骼及關節疼痛、肝功能異常、血肌酸磷酸激酶升高、白血球低下、血小板低下。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Cetuximab", "brand": "Erbitux", "mech": "單株抗體 (anti-EGFR)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/ERB1CEG4.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "常見：痤瘡樣皮疹、腹瀉、身體無力、噁心、低血鎂、黏膜炎。嚴重：心律不整、白血球減少、腎衰竭、間質性肺疾病、肺栓塞、感染症。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Ipilimumab", "brand": "Yervoy", "mech": "免疫檢查點抑制劑 (anti-CTLA-4)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/YER1CH03.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W)（最終濃度 1–2 mg/mL）；輕輕上下翻轉混勻，請勿搖晃。與 nivolumab 併用時先輸注 nivolumab，輸注後以 NS/D5W 沖管。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "常見：疲倦、腹瀉、皮膚癢疹", "aeUrgent": "如有嚴重腹痛腹瀉、血便黑便、黃疸、茶色尿、皮膚脫屑或水泡、呼吸症狀加重、四肢無力或麻痺請立即就醫。"}, {"cancer": "肺癌", "generic": "Ramucirumab", "brand": "Cyramza", "mech": "標靶藥品 (抗血管新生單株抗體)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/CYR1CEL5.pdf", "prep": "抽取所需藥量，依醫囑以 0.9% 食鹽水(NS) 稀釋至總體積 250 mL（★不可用含葡萄糖溶液）；輕輕倒置混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "過敏及輸注反應，高血壓、腹瀉、出血、傷口癒合不佳、蛋白尿、疲倦", "aeUrgent": "如有胸悶胸痛、呼吸不順、暈眩、頭痛、視力模糊、抽蓄、嚴重腹痛、出血不止應立即就醫"}, {"cancer": "肺癌", "generic": "Atezolizumab", "brand": "Tecentriq", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/TEC1CEP8.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 250 mL 輸液袋（僅可用NS，勿用葡萄糖液）；輕輕翻轉混勻，請勿搖晃。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "常見:疲倦、食慾減退、噁心、尿路感染、便秘、免疫相關反應", "aeUrgent": "如有嚴重腹痛、血便或嚴重腹瀉、神經症狀、呼吸不順、發燒、黃疸或茶色尿請立即就醫。"}, {"cancer": "肺癌", "generic": "Durvalumab", "brand": "Imfinzi", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/IMF1CES3.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 1–15 mg/mL）；輕輕翻轉混勻，請勿搖晃。輸注需接 0.2–0.22 微米過濾器，每藥單獨管路。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃", "需 0.2µm 過濾器"], "aeCommon": "疲倦、肌肉關節疼痛、便秘、咳嗽", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肺癌", "generic": "Nivolumab", "brand": "Opdivo", "mech": "免疫檢查點抑制劑 (anti-PD-1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/OPD1CH47.pdf", "prep": "抽取所需藥量注入輸液袋，依醫囑以 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 稀釋至最終濃度 1–10 mg/mL；輕輕翻轉混勻，請勿振搖。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "皮疹、疲倦、肌肉關節疼痛、食慾減退、噁心", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肺癌", "generic": "Pembrolizumab", "brand": "Keytruda", "mech": "免疫檢查點抑制劑 (anti-PD-1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/KEY1CEO9.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 1–10 mg/mL）；輕輕翻轉混勻，請勿震搖。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "免疫相關副作用，如腸炎、皮膚反應、內分泌系統反應等", "aeUrgent": "如有嚴重腹瀉腹痛、黃疸、呼吸困難等嚴重症狀請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Belantamab Mafodotin", "brand": "Blenrep", "mech": "【ADC】 (anti-BCMA 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/BEL1CH66.pdf", "prep": "先以注射用水(WFI) 1.4 mL 回溶每瓶(70 mg)至 50 mg/mL，輕輕旋轉助溶，請勿搖晃；抽取所需藥量，依醫囑以 0.9% 食鹽水(NS) 250 mL 稀釋（最終濃度 0.2–2 mg/mL），輕輕倒置混勻。如需過濾請使用 0.2µm PES 過濾器。（來源:院內仿單 FDA Label）", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": ["請勿搖晃", "需 0.2µm 過濾器"], "aeCommon": "血球數減少、腹瀉、肝指數異常、視力模糊、角膜病變、乾眼、畏光", "aeUrgent": "如有發燒、感染症狀、乾咳或新增呼吸道症狀、異常出血請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Brentuximab Vedotin", "brand": "Adcetris", "mech": "【ADC】 (anti-CD30 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/ADC1CEG1.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋；輕輕翻轉混勻。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "血球數低下、手腳痠麻或無力、感染、輸注反應、腸胃道反應", "aeUrgent": "如胸悶、喘、發燒或感冒症狀、畏寒、嚴重皮膚疹、嚴重腹痛、意識或行為異常請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Gemtuzumab Ozogamicin", "brand": "Mylotarg", "mech": "【ADC】 (anti-CD33 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/MYL1CE14.pdf", "prep": "★避光操作（配製、稀釋、輸注全程避光）。先以注射用水(WFI) 5 mL 回溶每瓶(5 mg)至 1 mg/mL，輕輕旋轉助溶，請勿用力搖晃；依體表面積抽取所需藥量，以 0.9% 食鹽水(NS) 稀釋至最終濃度 0.075–0.234 mg/mL，輕輕倒置混勻。★輸注須使用管路內、低蛋白結合之 0.2µm PES 過濾器；輸液袋/針筒須加遮光(含UV)罩避光，輸注管路不須避光。（來源:院內仿單）", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": ["請勿搖晃", "避光", "需 0.2µm 過濾器"], "aeCommon": "出血、感染、發燒、噁心、嘔吐、便祕、頭痛、肝功能指數上升、紅疹、粘膜炎。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Inotuzumab Ozogamicin", "brand": "Besponsa", "mech": "【ADC】 (anti-CD22 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/BES1CEU4.pdf", "prep": "先以 4 mL HO 回溶；抽取所需藥量，依醫囑以 0.9%食鹽水(NS) 稀釋後靜脈輸注。（來源:化療調配安定性表）", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "常見：腹痛、噁心、血球低下、頭痛、感染、肝毒性", "aeUrgent": "如有發燒、黃疸、心律改變、嚴重腹痛請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Polatuzumab Vedotin", "brand": "Polivy", "mech": "【ADC】 (anti-CD79b 抗體藥物複合體)", "mechGroup": "ADC 抗體藥物複合體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/POL1CH26.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "嗜中性白血球減少、血小板減少、貧血、感染、周邊神經病變", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Azacitidine", "brand": "Vidaza、Onureg", "mech": "【化療】 (去甲基化藥物 / 抗代謝物)", "mechGroup": "化療", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/VI%201CEA2.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "血球數低下、噁心、嘔吐、腹瀉、腹痛、疲倦、四肢疼痛、食慾不振", "aeUrgent": "如有發燒、疑似感染症狀、異常出血請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Acalabrutinib", "brand": "Calquence", "mech": "標靶藥品 (BTK抑制劑)", "mechGroup": "標靶藥品", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/CAQ4CG36.pdf", "prep": "口服劑型，無需調配", "ivset": "不適用（口服劑型）", "route": "口服", "solvent": null, "warnings": [], "aeCommon": "血球數下降、腹瀉、頭痛、骨骼肌肉痠痛、疲倦", "aeUrgent": "如有心律改變、感染症狀、異常出血、皮膚異常增生請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Arsenic Trioxide", "brand": "Asadin", "mech": "誘導分化療法", "mechGroup": "誘導分化療法", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/ASA1CE74.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "常見：水腫、皮膚搔癢、皮疹、腸胃不適、白血球增多症、頭昏眼花、頭痛、咳嗽、呼吸困難；嚴重：血管不良反應、高血糖症、血液方面不良反應", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Asciminib", "brand": "Scemblix", "mech": "標靶藥品 (STAMP 抑制劑 / TKI)", "mechGroup": "標靶藥品", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/SCE4CG45.pdf", "prep": "口服劑型，無需調配", "ivset": "不適用（口服劑型）", "route": "口服", "solvent": null, "warnings": [], "aeCommon": "常見：疲倦、頭痛、關節疼痛、噁心、腹瀉、高血壓、血小板低下、胰臟酵素改變", "aeUrgent": "如有嚴重腹痛、異常出血請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Blinatumomab", "brand": "Blincyto", "mech": "雙特異性抗體 (BiTE)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/BLI1CEN9.pdf", "prep": "靜脈「連續輸注」專用。需無菌調配：先以注射用水回溶，並將專用「IV溶液穩定劑」先加入輸液袋後再加藥；以指定速率連續輸注。★切勿沖洗輸液管線/導管（沖管會使藥物快速大量進入，恐致嚴重反應）。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": null, "warnings": ["連續輸注", "勿沖洗管線"], "aeCommon": "細胞激素釋放症候群、神經毒性、頭痛、噁心、便秘。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Bortezomib", "brand": "Velcade", "mech": "標靶藥品 (蛋白酶體抑制劑)/細胞毒性", "mechGroup": "標靶藥品", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/VEL1CEI9.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋。", "ivset": "—", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "常見：身體無力、噁心、腹瀉、貧血、便秘；嚴重：心血管不良反應、血液方面不良反應、神經不良反應、呼吸不良反應，中毒性表皮壞死症，急性肝衰竭", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Daratumumab", "brand": "Darzalex", "mech": "單株抗體 (anti-CD38)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/DAR1CH70.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋；輕輕翻轉混勻。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "輸注反應、嗜中性白血球低下、血小板低下、疲倦、噁心、嘔吐、腹瀉、便秘、背痛、周邊水腫、呼吸道感染", "aeUrgent": "如有發燒、呼吸不適、心搏改變、視力模糊，請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Isatuximab", "brand": "Sarclisa", "mech": "單株抗體 (anti-CD38)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/SAR1CH45.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋；輕輕翻轉混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "上呼吸道感染、輸注反應、疲勞、高血壓、腹瀉、咳嗽、背痛、嗜中性白血球低下、血小板低下。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Elotuzumab", "brand": "Empliciti", "mech": "單株抗體 (anti-SLAMF7)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/EMP1CH23.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "常見：輸注反應、便祕、腹瀉、食慾不振、周邊神經異常、感染症、次發性腫瘤。儲存方法2", "aeUrgent": "如有發燒、咳嗽、呼吸症狀加重、異常出血、黃疸請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Elranatamab", "brand": "Elrexfio", "mech": "雙特異性抗體 (anti-BCMA/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/ELR1CH64.pdf", "prep": "-", "ivset": "—", "route": "靜脈輸注 (IV)", "solvent": null, "warnings": [], "aeCommon": "細胞激素釋放症候群、神經毒性、血球數減少、感染症", "aeUrgent": "如有發燒、呼吸不順、感染症狀、意識改變、癲癇症狀請立即就醫"}, {"cancer": "血液腫瘤", "generic": "Teclistamab", "brand": "Tecvayli", "mech": "雙特異性抗體 (anti-BCMA/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/TEC1CH46.pdf", "prep": "★皮下(SC)注射，非靜脈輸注。直接抽取所需劑量皮下注射；採分段升階劑量(step-up)，給藥前給予前置用藥。", "ivset": "—", "route": "皮下注射 (SC)", "solvent": null, "warnings": ["升階劑量(step-up)", "需前置用藥"], "aeCommon": "關節肌肉疼痛、疲倦、虛弱、噁心、腹痛、頭痛、腹瀉、上呼吸道感染、血球數減少、肝功能異常、注射部位反應等等", "aeUrgent": "如有發燒或感染症狀、黃疸、呼吸不順、意識狀態改變請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Epcoritamab", "brand": "Epkinly", "mech": "雙特異性抗體 (anti-CD20/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/EPK1CH50.pdf", "prep": "★皮下(SC)注射，非靜脈輸注。依仿單以空瓶法稀釋配製後皮下注射；採分段升階劑量(step-up)，給藥前給予前置用藥(類固醇/抗組織胺/解熱劑)。", "ivset": "—", "route": "皮下注射 (SC)", "solvent": null, "warnings": ["升階劑量(step-up)", "需前置用藥"], "aeCommon": "細胞激素釋放症候群、免疫效應細胞相關神經毒性綜合症", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Glofitamab", "brand": "Columvi", "mech": "雙特異性抗體 (anti-CD20/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/GLO1CH34.pdf", "prep": "靜脈輸注，須經專用輸注管線；★不得靜脈推注或快速灌注(bolus)。抽取所需藥量以 0.9% 食鹽水(NS) 稀釋後輸注；採升階劑量，並先給 obinutuzumab 前置治療、監測腫瘤溶解/細胞激素釋放。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": ["勿快速灌注(bolus)", "升階劑量(step-up)", "需前置用藥"], "aeCommon": "細胞激素釋放症候群、發燒、嗜中性球低下、貧血、血小板低下。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Obinutuzumab", "brand": "Gazyva", "mech": "單株抗體 (anti-CD20)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/GAZ1CEK5.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "輸注反應、白血球低下、血小板低下、貧血、發燒、咳嗽、噁心、腹瀉", "aeUrgent": "若有發燒、寒顫、呼吸困難、胸痛、黃疸、神經學症狀請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Rituximab", "brand": "Mabthera", "mech": "單株抗體 (anti-CD20)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/MAB1CER3.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "局部皮膚反應(疼痛、腫脹、硬結、出血、紅斑、搔癢和皮疹)、感染、白血球低下、貧血、噁心、便秘、咳嗽、疲勞", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Tafasitamab", "brand": "Minjuvi", "mech": "單株抗體 (anti-CD19)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/MIN1CH42.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋（最終濃度 2mg/mL）。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "感染、嗜中性白血球低下、疲倦、貧血、腹瀉、血小板低下、咳嗽、週邊水腫、發燒、食慾下降。", "aeUrgent": ""}], "sub": [{"cancer": "肝癌", "generic": "Atezolizumab", "brand": "Tecentriq", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/TEC1CEP8.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 250 mL 輸液袋（僅可用NS，勿用葡萄糖液）；輕輕翻轉混勻，請勿搖晃。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "常見:疲倦、食慾減退、噁心、尿路感染、便秘、免疫相關反應", "aeUrgent": "如有嚴重腹痛、血便或嚴重腹瀉、神經症狀、呼吸不順、發燒、黃疸或茶色尿請立即就醫。"}, {"cancer": "肝癌", "generic": "Bevacizumab", "brand": "Avastin", "mech": "標靶藥品 (抗血管新生單株抗體)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/AVA1CEB1.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS)（★不可與葡萄糖/D5W 混合）；輕輕翻轉混勻，請勿搖晃。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "常見：腹痛、身體無力、頭痛；嚴重：心血管不良反應、皮膚不良反應、腸胃不適、血液方面不良反應、低血鈉症、咳血、肺出血。", "aeUrgent": ""}, {"cancer": "肝癌", "generic": "Durvalumab", "brand": "Imfinzi", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/IMF1CES3.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 1–15 mg/mL）；輕輕翻轉混勻，請勿搖晃。輸注需接 0.2–0.22 微米過濾器，每藥單獨管路。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃", "需 0.2µm 過濾器"], "aeCommon": "疲倦、肌肉關節疼痛、便秘、咳嗽", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肝癌", "generic": "Ipilimumab", "brand": "Yervoy", "mech": "免疫檢查點抑制劑 (anti-CTLA-4)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/YER1CH03.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W)（最終濃度 1–2 mg/mL）；輕輕上下翻轉混勻，請勿搖晃。與 nivolumab 併用時先輸注 nivolumab，輸注後以 NS/D5W 沖管。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "常見：疲倦、腹瀉、皮膚癢疹", "aeUrgent": "如有嚴重腹痛腹瀉、血便黑便、黃疸、茶色尿、皮膚脫屑或水泡、呼吸症狀加重、四肢無力或麻痺請立即就醫。"}, {"cancer": "肝癌", "generic": "Nivolumab", "brand": "Opdivo", "mech": "免疫檢查點抑制劑 (anti-PD-1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/OPD1CH47.pdf", "prep": "抽取所需藥量注入輸液袋，依醫囑以 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 稀釋至最終濃度 1–10 mg/mL；輕輕翻轉混勻，請勿振搖。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "皮疹、疲倦、肌肉關節疼痛、食慾減退、噁心", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肝癌", "generic": "Ramucirumab", "brand": "Cyramza", "mech": "標靶藥品 (抗血管新生單株抗體)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/CYR1CEL5.pdf", "prep": "抽取所需藥量，依醫囑以 0.9% 食鹽水(NS) 稀釋至總體積 250 mL（★不可用含葡萄糖溶液）；輕輕倒置混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "過敏及輸注反應，高血壓、腹瀉、出血、傷口癒合不佳、蛋白尿、疲倦", "aeUrgent": "如有胸悶胸痛、呼吸不順、暈眩、頭痛、視力模糊、抽蓄、嚴重腹痛、出血不止應立即就醫"}, {"cancer": "肝癌", "generic": "Tremelimumab", "brand": "Imjudo", "mech": "免疫檢查點抑制劑 (anti-CTLA-4)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/IMJ1CH69.pdf", "prep": "先勿搖晃藥瓶；抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 ≤10 mg/mL）；輕輕上下翻轉混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "皮疹、腹瀉、疲勞、皮膚搔癢、肌肉骨骼疼痛、腹痛。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Amivantamab", "brand": "Rybrevant", "mech": "雙特異性抗體 (EGFR/MET)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/RYB1CH11.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋；第1週首劑採分劑於第1、2天(D1、D2)輸注。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["首劑分次"], "aeCommon": "輸注相關反應、皮疹、甲溝炎、肌肉骨骼疼痛、呼吸困難、噁心、嘔吐、疲倦、水腫、口腔炎、咳嗽及便秘。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Cetuximab", "brand": "Erbitux", "mech": "單株抗體 (anti-EGFR)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/ERB1CEG4.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "常見：痤瘡樣皮疹、腹瀉、身體無力、噁心、低血鎂、黏膜炎。嚴重：心律不整、白血球減少、腎衰竭、間質性肺疾病、肺栓塞、感染症。", "aeUrgent": ""}, {"cancer": "肺癌", "generic": "Ipilimumab", "brand": "Yervoy", "mech": "免疫檢查點抑制劑 (anti-CTLA-4)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/YER1CH03.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W)（最終濃度 1–2 mg/mL）；輕輕上下翻轉混勻，請勿搖晃。與 nivolumab 併用時先輸注 nivolumab，輸注後以 NS/D5W 沖管。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "常見：疲倦、腹瀉、皮膚癢疹", "aeUrgent": "如有嚴重腹痛腹瀉、血便黑便、黃疸、茶色尿、皮膚脫屑或水泡、呼吸症狀加重、四肢無力或麻痺請立即就醫。"}, {"cancer": "肺癌", "generic": "Ramucirumab", "brand": "Cyramza", "mech": "標靶藥品 (抗血管新生單株抗體)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/CYR1CEL5.pdf", "prep": "抽取所需藥量，依醫囑以 0.9% 食鹽水(NS) 稀釋至總體積 250 mL（★不可用含葡萄糖溶液）；輕輕倒置混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "過敏及輸注反應，高血壓、腹瀉、出血、傷口癒合不佳、蛋白尿、疲倦", "aeUrgent": "如有胸悶胸痛、呼吸不順、暈眩、頭痛、視力模糊、抽蓄、嚴重腹痛、出血不止應立即就醫"}, {"cancer": "肺癌", "generic": "Atezolizumab", "brand": "Tecentriq", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/TEC1CEP8.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 250 mL 輸液袋（僅可用NS，勿用葡萄糖液）；輕輕翻轉混勻，請勿搖晃。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅可用 NS（禁葡萄糖）", "warnings": ["請勿搖晃"], "aeCommon": "常見:疲倦、食慾減退、噁心、尿路感染、便秘、免疫相關反應", "aeUrgent": "如有嚴重腹痛、血便或嚴重腹瀉、神經症狀、呼吸不順、發燒、黃疸或茶色尿請立即就醫。"}, {"cancer": "肺癌", "generic": "Durvalumab", "brand": "Imfinzi", "mech": "免疫檢查點抑制劑 (anti-PD-L1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/IMF1CES3.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 1–15 mg/mL）；輕輕翻轉混勻，請勿搖晃。輸注需接 0.2–0.22 微米過濾器，每藥單獨管路。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃", "需 0.2µm 過濾器"], "aeCommon": "疲倦、肌肉關節疼痛、便秘、咳嗽", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肺癌", "generic": "Nivolumab", "brand": "Opdivo", "mech": "免疫檢查點抑制劑 (anti-PD-1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/OPD1CH47.pdf", "prep": "抽取所需藥量注入輸液袋，依醫囑以 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 稀釋至最終濃度 1–10 mg/mL；輕輕翻轉混勻，請勿振搖。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "皮疹、疲倦、肌肉關節疼痛、食慾減退、噁心", "aeUrgent": "如有胸痛、咳嗽加重、喘、嚴重腹痛或腹瀉、血便、黃疸、深色尿請立即就醫。"}, {"cancer": "肺癌", "generic": "Pembrolizumab", "brand": "Keytruda", "mech": "免疫檢查點抑制劑 (anti-PD-1)", "mechGroup": "免疫檢查點抑制劑", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/KEY1CEO9.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋（最終濃度 1–10 mg/mL）；輕輕翻轉混勻，請勿震搖。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "免疫相關副作用，如腸炎、皮膚反應、內分泌系統反應等", "aeUrgent": "如有嚴重腹瀉腹痛、黃疸、呼吸困難等嚴重症狀請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Blinatumomab", "brand": "Blincyto", "mech": "雙特異性抗體 (BiTE)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/BLI1CEN9.pdf", "prep": "靜脈「連續輸注」專用。需無菌調配：先以注射用水回溶，並將專用「IV溶液穩定劑」先加入輸液袋後再加藥；以指定速率連續輸注。★切勿沖洗輸液管線/導管（沖管會使藥物快速大量進入，恐致嚴重反應）。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": null, "warnings": ["連續輸注", "勿沖洗管線"], "aeCommon": "細胞激素釋放症候群、神經毒性、頭痛、噁心、便秘。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Daratumumab", "brand": "Darzalex", "mech": "單株抗體 (anti-CD38)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/DAR1CH70.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋；輕輕翻轉混勻。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "輸注反應、嗜中性白血球低下、血小板低下、疲倦、噁心、嘔吐、腹瀉、便秘、背痛、周邊水腫、呼吸道感染", "aeUrgent": "如有發燒、呼吸不適、心搏改變、視力模糊，請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Isatuximab", "brand": "Sarclisa", "mech": "單株抗體 (anti-CD38)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/SAR1CH45.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋；輕輕翻轉混勻，請勿搖晃。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": ["請勿搖晃"], "aeCommon": "上呼吸道感染、輸注反應、疲勞、高血壓、腹瀉、咳嗽、背痛、嗜中性白血球低下、血小板低下。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Elotuzumab", "brand": "Empliciti", "mech": "單株抗體 (anti-SLAMF7)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/EMP1CH23.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "常見：輸注反應、便祕、腹瀉、食慾不振、周邊神經異常、感染症、次發性腫瘤。儲存方法2", "aeUrgent": "如有發燒、咳嗽、呼吸症狀加重、異常出血、黃疸請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Elranatamab", "brand": "Elrexfio", "mech": "雙特異性抗體 (anti-BCMA/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/ELR1CH64.pdf", "prep": "★皮下(SC)注射，非靜脈輸注。直接抽取所需劑量皮下注射；採分段升階劑量(step-up)，給藥前給予前置用藥(類固醇/抗組織胺/解熱劑)。", "ivset": "—", "route": "皮下注射 (SC)", "solvent": null, "warnings": ["升階劑量(step-up)", "需前置用藥"], "aeCommon": "細胞激素釋放症候群、神經毒性、血球數減少、感染症", "aeUrgent": "如有發燒、呼吸不順、感染症狀、意識改變、癲癇症狀請立即就醫"}, {"cancer": "血液腫瘤", "generic": "Teclistamab", "brand": "Tecvayli", "mech": "雙特異性抗體 (anti-BCMA/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/TEC1CH46.pdf", "prep": "★皮下(SC)注射，非靜脈輸注。直接抽取所需劑量皮下注射；採分段升階劑量(step-up)，給藥前給予前置用藥。", "ivset": "—", "route": "皮下注射 (SC)", "solvent": null, "warnings": ["升階劑量(step-up)", "需前置用藥"], "aeCommon": "關節肌肉疼痛、疲倦、虛弱、噁心、腹痛、頭痛、腹瀉、上呼吸道感染、血球數減少、肝功能異常、注射部位反應等等", "aeUrgent": "如有發燒或感染症狀、黃疸、呼吸不順、意識狀態改變請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Epcoritamab", "brand": "Epkinly", "mech": "雙特異性抗體 (anti-CD20/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/EPK1CH50.pdf", "prep": "★皮下(SC)注射，非靜脈輸注。依仿單以空瓶法稀釋配製後皮下注射；採分段升階劑量(step-up)，給藥前給予前置用藥(類固醇/抗組織胺/解熱劑)。", "ivset": "—", "route": "皮下注射 (SC)", "solvent": null, "warnings": ["升階劑量(step-up)", "需前置用藥"], "aeCommon": "細胞激素釋放症候群、免疫效應細胞相關神經毒性綜合症", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Glofitamab", "brand": "Columvi", "mech": "雙特異性抗體 (anti-CD20/CD3)", "mechGroup": "雙特異性抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/GLO1CH34.pdf", "prep": "靜脈輸注，須經專用輸注管線；★不得靜脈推注或快速灌注(bolus)。抽取所需藥量以 0.9% 食鹽水(NS) 稀釋後輸注；採升階劑量，並先給 obinutuzumab 前置治療、監測腫瘤溶解/細胞激素釋放。", "ivset": "TPN Set", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": ["勿快速灌注(bolus)", "升階劑量(step-up)", "需前置用藥"], "aeCommon": "細胞激素釋放症候群、發燒、嗜中性球低下、貧血、血小板低下。", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Obinutuzumab", "brand": "Gazyva", "mech": "單株抗體 (anti-CD20)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/GAZ1CEK5.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "輸注反應、白血球低下、血小板低下、貧血、發燒、咳嗽、噁心、腹瀉", "aeUrgent": "若有發燒、寒顫、呼吸困難、胸痛、黃疸、神經學症狀請立即就醫。"}, {"cancer": "血液腫瘤", "generic": "Rituximab", "brand": "Mabthera", "mech": "單株抗體 (anti-CD20)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/MAB1CER3.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 或 5% 葡萄糖(D5W) 輸液袋。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "NS 或 D5W 皆可", "warnings": [], "aeCommon": "局部皮膚反應(疼痛、腫脹、硬結、出血、紅斑、搔癢和皮疹)、感染、白血球低下、貧血、噁心、便秘、咳嗽、疲勞", "aeUrgent": ""}, {"cancer": "血液腫瘤", "generic": "Tafasitamab", "brand": "Minjuvi", "mech": "單株抗體 (anti-CD19)", "mechGroup": "單株抗體", "pdf": "https://reg.ntuh.gov.tw/phar/WebAp/Instructions/MIN1CH42.pdf", "prep": "抽取所需藥量，依醫囑注入 0.9% 食鹽水(NS) 輸液袋（最終濃度 2mg/mL）。", "ivset": "一般", "route": "靜脈輸注 (IV)", "solvent": "僅用 NS", "warnings": [], "aeCommon": "感染、嗜中性白血球低下、疲倦、貧血、腹瀉、血小板低下、咳嗽、週邊水腫、發燒、食慾下降。", "aeUrgent": ""}]};
+let ds = 'full';
+const state = {q:'', cancer:'', mech:'', route:''};
+const $ = s => document.querySelector(s);
+
+function uniq(arr){return [...new Set(arr)];}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function toFull(s){return (s||'').replace(/[(),;:]/g,c=>({'(':'（',')':'）',',':'，',';':'；',':':'：'}[c]));}
+function prepHTML(s){
+  if(!s) return '<div class="box prep">—</div>';
+  const full=toFull(s);
+  const parts=full.split(/[；。]/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length<=1) return '<div class="box prep">'+esc(full)+'</div>';
+  return '<ul class="box prep prep-list">'+parts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
+}
+
+const CRIT = ['勿沖洗管線','勿快速灌注(bolus)','避光','連續輸注'];
+
+function buildFilters(){
+  const rows = DATA[ds];
+  mk('#f-cancer','cancer', uniq(rows.map(r=>r.cancer)));
+  mk('#f-mech','mech', uniq(rows.map(r=>r.mechGroup)));
+  mk('#f-route','route', uniq(rows.map(r=>r.route)));
+}
+function mk(sel,key,vals){
+  const el=$(sel); el.querySelectorAll('.chip').forEach(c=>c.remove());
+  const all=document.createElement('button'); all.className='chip'+(state[key]===''?' on':'');
+  all.textContent='全部'; all.onclick=()=>{state[key]='';render();syncChips();};
+  el.appendChild(all);
+  vals.forEach(v=>{
+    const b=document.createElement('button'); b.className='chip'+(state[key]===v?' on':'');
+    b.textContent=v; b.dataset.k=key; b.dataset.v=v;
+    b.onclick=()=>{state[key]= state[key]===v?'':v; render(); syncChips();};
+    el.appendChild(b);
+  });
+}
+function syncChips(){
+  document.querySelectorAll('.chip').forEach(c=>{
+    if(!c.dataset.k){c.classList.toggle('on', state[ c.parentElement.id.replace('f-','') ]===''); return;}
+    c.classList.toggle('on', state[c.dataset.k]===c.dataset.v);
+  });
+}
+
+function match(r){
+  if(state.cancer && r.cancer!==state.cancer) return false;
+  if(state.mech && r.mechGroup!==state.mech) return false;
+  if(state.route && r.route!==state.route) return false;
+  if(state.q){
+    const q=state.q.toLowerCase();
+    const hay=(r.generic+' '+r.brand+' '+r.mech+' '+r.cancer).toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function solventBadge(r){
+  if(!r.solvent) return '';
+  let cls='b-ns';
+  if(r.solvent.includes('禁葡萄糖')) cls='b-forbid';
+  else if(r.solvent.includes('NS 或')) cls='b-nsd5w';
+  const ico = cls==='b-forbid'?'⚠ ':'';
+  return `<span class="b ${cls}">${ico}${esc(r.solvent)}</span>`;
+}
+function warnBadges(r){
+  return r.warnings.map(w=>{
+    const crit=CRIT.includes(w)?' crit':'';
+    return `<span class="b b-warn${crit}">⚠ ${esc(w)}</span>`;
+  }).join('');
+}
+
+function card(r,i){
+  const isADC=(r.mechGroup||'').startsWith('ADC');
+  const setCls = (r.ivset||'').includes('TPN') ? 'b-tpn' : 'b-set';
+  const setBadge = r.ivset && r.ivset!=='—' && r.ivset!=='不適用（口服劑型）'
+    ? `<span class="b ${setCls}">套管：${esc(r.ivset)}</span>` : '';
+  return `<div class="card cancer-cc" style="--cc:${cancerColor(r.cancer)}" data-i="${i}">
+    <div class="card-top">
+      <div><div class="gname">${esc(r.generic)}</div>${r.brand?`<div class="bname">${esc(r.brand)}</div>`:''}</div>
+      <span class="pill cancer-${esc(r.cancer)}">${esc(r.cancer)}</span>
+    </div>
+    <div class="mech">${esc(r.mech)}</div>
+    <div class="badges">
+      <span class="b b-route">${esc(r.route)}</span>
+      ${isADC?'':solventBadge(r)}${setBadge}${isADC?'':warnBadges(r)}
+    </div>
+    <div class="card-foot">
+      <button class="btn primary" data-i="${i}">${isADC?'查看副作用':'配製 / 副作用'}</button>
+      ${r.pdf?`<a class="btn" href="${esc(r.pdf)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">院內仿單</a>`:''}
+    </div>
+  </div>`;
+}
+function cancerColor(c){return {'肝癌':'#b45309','肺癌':'#0369a1','血液腫瘤':'#be123c'}[c]||'#cbd5e1';}
+
+let view=[];
+function render(){
+  const rows=DATA[ds];
+  view=rows.map((r,idx)=>({r,idx})).filter(o=>match(o.r));
+  $('#count').innerHTML=`符合 <b>${view.length}</b> / ${rows.length} 筆`;
+  const g=$('#grid');
+  if(!view.length){g.innerHTML='<div class="empty">查無符合條件的藥品，請調整搜尋或篩選。</div>';return;}
+  g.innerHTML=view.map(o=>card(o.r,o.idx)).join('');
+}
+
+function openModal(r){
+  const isADC=(r.mechGroup||'').startsWith('ADC');
+  const setLine = (r.ivset&&r.ivset!=='—')?`<span class="b ${(r.ivset||'').includes('TPN')?'b-tpn':'b-set'}">套管：${esc(r.ivset)}</span>`:'';
+  $('#sheet').innerHTML=`
+    <div class="m-head">
+      <button class="m-close" onclick="closeModal()">×</button>
+      <div class="gname" style="font-size:1.2rem">${esc(r.generic)}</div>
+      ${r.brand?`<div class="bname" style="font-size:.92rem;margin-top:2px">${esc(r.brand)}</div>`:''}
+      <div class="kv" style="margin-top:8px">
+        <span class="pill cancer-${esc(r.cancer)}">${esc(r.cancer)}</span>
+        <span class="b b-route">${esc(r.route)}</span>${isADC?'':solventBadge(r)}${setLine}
+      </div>
+    </div>
+    <div class="m-body">
+      <div class="sec"><h4>機轉分類</h4><div class="box">${esc(r.mech)}</div></div>
+      ${isADC?'<div class="adc-note">ADC 類藥品配製由藥局／專責人員調配，本頁僅提供副作用衛教資訊。</div>':''}
+      ${(!isADC&&r.warnings.length)?`<div class="sec"><h4>安全提示</h4><div class="badges">${warnBadges(r)}</div></div>`:''}
+      ${isADC?'':`<div class="sec"><h4>藥品準備方式</h4>${prepHTML(r.prep)}</div>`}
+      <div class="sec"><h4>常見副作用（衛教）</h4><div class="box">${esc(r.aeCommon)||'—'}</div></div>
+      ${r.aeUrgent?`<div class="sec"><div class="box urgent">${esc(r.aeUrgent.replace(/^(如有|若有|如|若)/,'').replace(/(請)?立即就醫。?$/,''))}</div></div>`:''}
+      ${r.pdf?`<div class="sec"><a class="btn primary" style="display:block" href="${esc(r.pdf)}" target="_blank" rel="noopener">開啟院內仿單 PDF</a></div>`:''}
+    </div>`;
+  $('#modal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){$('#modal').classList.remove('show');document.body.style.overflow='';}
+
+$('#grid').addEventListener('click',e=>{
+  const c=e.target.closest('.card'); if(!c)return;
+  if(e.target.tagName==='A')return;
+  openModal(DATA[ds][+c.dataset.i]);
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+$('#q').addEventListener('input',e=>{state.q=e.target.value.trim();render();});
+$('#reset').addEventListener('click',()=>{state.q='';state.cancer='';state.mech='';state.route='';$('#q').value='';buildFilters();render();});
+$('#seg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  ds=b.dataset.ds;
+  document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));
+  state.cancer='';state.mech='';state.route='';
+  buildFilters();render();
+});
+
+buildFilters();render();
+</script>
+</body>
+</html>
